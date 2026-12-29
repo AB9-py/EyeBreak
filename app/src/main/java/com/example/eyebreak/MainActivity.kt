@@ -58,6 +58,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Insights.load(this)
         enableEdgeToEdge()
         setContent {
             val colors = if (isSystemInDarkTheme()) darkColorScheme(primary = Color(0xFF91E5CD),
@@ -66,7 +67,9 @@ class MainActivity : ComponentActivity() {
                 surfaceVariant = Color(0xFFE1F1EA))
             MaterialTheme(colorScheme = colors) {
                 Surface(color = colors.background, modifier = Modifier.fillMaxSize()) {
-                    Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState())
+                    var insights by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+                    if (insights) Insights.Screen { insights = false }
+                    else Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState())
                         .padding(24.dp), verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally) {
                         Column(Modifier.widthIn(max = 440.dp).fillMaxWidth(),
@@ -148,6 +151,7 @@ class MainActivity : ComponentActivity() {
                                 }) { Text("Allow notifications") }
                             }
                             Text("Works offline. No screen reading or touch tracking.", style = MaterialTheme.typography.bodySmall)
+                            TextButton(onClick = { insights = true }) { Text("Insights") }
                             if (allowed) TextButton(onClick = ::settings) { Text("Manage display access") }
                         }
                     }

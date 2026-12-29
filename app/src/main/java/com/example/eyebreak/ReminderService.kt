@@ -93,6 +93,7 @@ class ReminderService : Service() {
                     else "Overlay failed at $stamp. Check display access."
             }
         }
+        Insights.record(this, active, action.reset, action.remind && Preview.busy)
         val manager = getSystemService(NotificationManager::class.java)
         if (manager.areNotificationsEnabled() &&
             (Build.VERSION.SDK_INT < 33 || checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
@@ -128,6 +129,7 @@ class ReminderService : Service() {
 
     override fun onDestroy() {
         handler.removeCallbacks(deadline)
+        if (running) Insights.record(this, false, stop = true)
         if (running) unregisterReceiver(screen)
         Preview.finish("")
         due = null
