@@ -1,5 +1,7 @@
 # EyeBreak · 20•20•20
 
+**[Download EyeBreak v0.5 for Android](https://github.com/AB9-py/EyeBreak/releases/download/v0.5/EyeBreak-0.5.apk)** · Android 8+ · 9.5 MB · Debug build
+
 EyeBreak is an offline Android app built with Kotlin and Jetpack Compose. Every 20 minutes of unlocked screen time, a small pill appears for four seconds with a playful prompt to look six metres away for 20 seconds.
 
 ## Getting started
