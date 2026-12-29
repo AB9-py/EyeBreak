@@ -10,7 +10,8 @@ Every 20 minutes of unlocked screen time, EyeBreak shows a playful reminder to l
 
 1. Download the APK on your Android phone, open it and tap **Install**.
 2. Open EyeBreak and grant **Display over other apps** so reminders can appear while you use other apps.
-3. Tap **Enable reminders**. To try one right away, choose **Preview in 10 seconds** before enabling reminders.
+3. If Android doesn’t allow you to grant the permission, long‑press the app on the home screen, tap **App info**, tap the three dots in the top‑right corner, and enable Restricted settings for the app. Then try granting the permission again.
+4. Tap **Enable reminders**. To try one right away, choose **Preview in 10 seconds** before enabling reminders.
 
 Short locks pause the timer. Locking your phone for at least 20 seconds starts a fresh interval when you unlock. Stop reminders in the app or from the quiet notification. After a reboot or force stop, open EyeBreak to enable reminders again.
 
