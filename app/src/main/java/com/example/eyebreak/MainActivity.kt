@@ -89,6 +89,23 @@ class MainActivity : ComponentActivity() {
                                         running && ReminderService.quick -> "A reminder appears every 10 seconds until you stop this test."
                                         else -> "Every 20 minutes of unlocked screen time, look 6 metres away for 20 seconds."
                                     })
+                                    if (running) {
+                                        val due = ReminderService.due
+                                        if (due == null) Text("Waiting for unlock")
+                                        else {
+                                            val seconds by produceState(0L, due) {
+                                                while (true) {
+                                                    value = ((due - android.os.SystemClock.elapsedRealtime() + 999) / 1000).coerceAtLeast(0)
+                                                    kotlinx.coroutines.delay(1000)
+                                                }
+                                            }
+                                            Text("Next reminder in %02d:%02d".format(seconds / 60, seconds % 60),
+                                                style = MaterialTheme.typography.titleMedium, color = colors.primary)
+                                        }
+                                        for (note in listOf(ReminderService.status, ReminderService.lastAttempt)) {
+                                            if (note.isNotEmpty()) Text(note, style = MaterialTheme.typography.bodySmall)
+                                        }
+                                    }
                                     if (help && !allowed) Text("Open Settings → Apps → Special app access → Display over other apps.")
                                     if (ReminderService.error.isNotEmpty()) Text(ReminderService.error)
                                     if (!running && Preview.message.isNotEmpty() && allowed)

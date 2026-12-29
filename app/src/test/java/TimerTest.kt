@@ -41,4 +41,23 @@ class TimerTest {
         at(0,false)
         assertEquals(1200000L, at(5000000).delay)
     }
+    @Test fun uninterruptedHour() {
+        val reminders = (0L..3600000L step 1000L).filter { at(it).remind }
+        assertEquals(listOf(1200000L,2400000L,3600000L), reminders)
+    }
+    @Test fun lockAtNineteenMinutes() {
+        at(0)
+        at(1140000,false)
+        assertTrue(at(1160000).reset)
+        assertFalse(at(1200000).remind)
+        assertTrue(at(2360000).remind)
+    }
+    @Test fun keyguardRetryPreservesPartialTime() {
+        at(0)
+        at(1190000,false)
+        at(1192000,false)
+        at(1194000,false)
+        assertEquals(10000L, at(1196000).delay)
+        assertTrue(at(1206000).remind)
+    }
 }

@@ -1,8 +1,8 @@
-# 20•20•20 · Android 0.2
+# 20•20•20 · Android 0.3
 
 Use Android Studio or JDK 21 and Android SDK 36.1 with Build Tools 36.1.0. Run `./gradlew assembleDebug testDebugUnitTest lintDebug`. With one authorized phone connected, use `./gradlew installDebug`.
 
-The original one-shot overlay worked on the OnePlus. This build adds a user-started foreground service, a single monotonic deadline and an optional notification Stop control. No usage history is saved. After a process kill or reboot, open the app and enable reminders again. The specialUse service has not been submitted for Play review.
+The original one-shot overlay worked on the OnePlus. This build adds a user-started foreground service, a single monotonic deadline and an optional notification Stop control. No usage history is saved. Normal mode requests a fresh interval if Android restarts the service after process loss. After a reboot or force stop, enable reminders again. Check the app countdown and last overlay request time to diagnose missed reminders. The specialUse service has not been submitted for Play review.
 
 ## OnePlus service checks (pending)
 

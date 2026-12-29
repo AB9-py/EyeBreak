@@ -14,6 +14,12 @@ class ReminderService : Service() {
             private set
         var quick by mutableStateOf(false)
             private set
+        var due by mutableStateOf<Long?>(null)
+            private set
+        var status by mutableStateOf("")
+            private set
+        var lastAttempt by mutableStateOf("")
+            private set
         var error by mutableStateOf("")
         private const val STOP = "com.example.eyebreak.STOP"
     }
@@ -30,12 +36,12 @@ class ReminderService : Service() {
     override fun onBind(intent: Intent?) = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == STOP || intent == null || !Settings.canDrawOverlays(this)) {
+        if (intent?.action == STOP || !Settings.canDrawOverlays(this)) {
             stopSelf()
             return START_NOT_STICKY
         }
-        if (running) return START_NOT_STICKY
-        quick = BuildConfig.DEBUG && intent.getBooleanExtra("quick", false)
+        if (running) return restartMode()
+        quick = BuildConfig.DEBUG && intent?.getBooleanExtra("quick", false) == true
         timer = SessionTimer(SystemClock::elapsedRealtime, if (quick) 10_000 else 1_200_000)
         try {
             val notification = notification()
@@ -47,6 +53,8 @@ class ReminderService : Service() {
                 addAction(Intent.ACTION_SCREEN_ON)
                 addAction(Intent.ACTION_USER_PRESENT)
             }, ContextCompat.RECEIVER_NOT_EXPORTED)
+            status = if (intent == null) "Service restarted. A fresh interval has begun." else ""
+            lastAttempt = ""
             running = true
             error = ""
             reconcile()
@@ -54,8 +62,10 @@ class ReminderService : Service() {
             error = "Couldn’t start reminders. Check permissions and try again."
             stopSelf()
         }
-        return START_NOT_STICKY
+        return restartMode()
     }
+
+    private fun restartMode() = if (running && !quick) START_STICKY else START_NOT_STICKY
 
     private fun reconcile(off: Boolean = false) {
         handler.removeCallbacks(deadline)
@@ -63,15 +73,35 @@ class ReminderService : Service() {
             stopSelf()
             return
         }
-        val active = !off && getSystemService(PowerManager::class.java).isInteractive &&
-            !getSystemService(KeyguardManager::class.java).isKeyguardLocked
+        val awake = getSystemService(PowerManager::class.java).isInteractive
+        val active = !off && awake && !getSystemService(KeyguardManager::class.java).isKeyguardLocked
         val action = timer.update(active)
-        if (!active) Preview.finish("")
-        if (action.remind) Preview.schedule(this, 0)
-        action.delay?.let { handler.postDelayed(deadline, it) }
+        val delay = action.delay
+        due = delay?.let { SystemClock.elapsedRealtime() + it }
+        if (delay == null) {
+            Preview.finish("")
+            // Only retry while the display is awake. Unlock broadcasts can race keyguard dismissal.
+            if (awake) handler.postDelayed(deadline, 2_000L)
+        } else {
+            handler.postDelayed(deadline, delay)
+            if (action.reset) status = "Timer reset after 20 seconds or more locked."
+            if (action.remind) {
+                status = ""
+                Preview.schedule(this, 0)
+                val stamp = android.text.format.DateFormat.getTimeFormat(this).format(java.util.Date())
+                lastAttempt = if (Preview.busy) "Overlay requested at $stamp"
+                    else "Overlay failed at $stamp. Check display access."
+            }
+        }
+        val manager = getSystemService(NotificationManager::class.java)
+        if (manager.areNotificationsEnabled() &&
+            (Build.VERSION.SDK_INT < 33 || checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                == android.content.pm.PackageManager.PERMISSION_GRANTED)) {
+            manager.notify(1, notification(delay))
+        }
     }
 
-    private fun notification(): Notification {
+    private fun notification(delay: Long? = null): Notification {
         val channel = NotificationChannel("timer", "Reminder service", NotificationManager.IMPORTANCE_LOW)
         channel.setSound(null, null)
         channel.enableVibration(false)
@@ -83,7 +113,15 @@ class ReminderService : Service() {
         return Notification.Builder(this, channel.id)
             .setSmallIcon(R.drawable.eye)
             .setContentTitle(if (quick) "Eye break test active" else "Eye break reminders active")
-            .setContentText(if (quick) "Every 10 seconds until stopped" else "Every 20 minutes of unlocked screen time")
+            .setContentText(if (delay == null) "Waiting for unlock" else "Time until next eye break")
+            .apply {
+                if (delay != null) {
+                    setWhen(System.currentTimeMillis() + delay)
+                    setShowWhen(true)
+                    setUsesChronometer(true)
+                    setChronometerCountDown(true)
+                }
+            }
             .setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true)
             .addAction(Notification.Action.Builder(null, "Stop", stop).build()).build()
     }
@@ -92,6 +130,7 @@ class ReminderService : Service() {
         handler.removeCallbacks(deadline)
         if (running) unregisterReceiver(screen)
         Preview.finish("")
+        due = null
         running = false
         quick = false
         stopForeground(STOP_FOREGROUND_REMOVE)
