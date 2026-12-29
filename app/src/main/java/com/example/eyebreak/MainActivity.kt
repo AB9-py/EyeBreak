@@ -22,10 +22,30 @@ class MainActivity : ComponentActivity() {
     private var allowed by mutableStateOf(false)
     private var help by mutableStateOf(false)
 
+    private var notifications by mutableStateOf(false)
+    private val requestNotifications = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) { notifications = it }
+
+    private fun start(quick: Boolean) {
+        allowed = Settings.canDrawOverlays(this)
+        if (!allowed) return
+        Preview.finish("")
+        try {
+            startForegroundService(Intent(this, ReminderService::class.java).putExtra("quick", quick))
+        } catch (e: RuntimeException) {
+            ReminderService.error = "Android blocked startup. Try again with this screen open."
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         allowed = Settings.canDrawOverlays(this)
-        if (!allowed) Preview.finish("Display access is off.")
+        notifications = getSystemService(android.app.NotificationManager::class.java).areNotificationsEnabled()
+        if (!allowed) {
+            Preview.finish("")
+            if (ReminderService.running) stopService(Intent(this, ReminderService::class.java))
+        }
     }
 
     private fun settings() {
@@ -57,28 +77,59 @@ class MainActivity : ComponentActivity() {
                             Spacer(Modifier.height(12.dp))
                             Surface(shape = MaterialTheme.shapes.extraLarge, color = colors.surfaceVariant) {
                                 Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                                    Text(if (allowed) "Ready to preview" else "Permission needed",
-                                        style = MaterialTheme.typography.titleLarge)
-                                    Text(if (allowed) "Start the preview, then switch apps. The reminder will appear for four seconds. Try scrolling through it."
-                                        else "Allow display over other apps so the reminder can appear while you use your phone. Select 20•20•20 in Settings, allow access, then return here.")
+                                    val running = ReminderService.running
+                                    Text(when {
+                                        !allowed -> "Permission needed"
+                                        running && ReminderService.quick -> "10-second test active"
+                                        running -> "Reminders active"
+                                        else -> "Reminders off"
+                                    }, style = MaterialTheme.typography.titleLarge)
+                                    Text(when {
+                                        !allowed -> "Allow display over other apps so reminders can appear while you use your phone. Select 20•20•20 in Settings, allow access, then return here."
+                                        running && ReminderService.quick -> "A reminder appears every 10 seconds until you stop this test."
+                                        else -> "Every 20 minutes of unlocked screen time, look 6 metres away for 20 seconds."
+                                    })
                                     if (help && !allowed) Text("Open Settings → Apps → Special app access → Display over other apps.")
-                                    if (Preview.message.isNotEmpty() && allowed) Text(Preview.message, color = colors.primary)
+                                    if (ReminderService.error.isNotEmpty()) Text(ReminderService.error)
+                                    if (!running && Preview.message.isNotEmpty() && allowed)
+                                        Text(Preview.message, color = colors.primary)
                                     Button(onClick = {
                                         when {
-                                            Preview.busy -> Preview.finish("Preview cancelled.")
+                                            running -> stopService(Intent(this@MainActivity, ReminderService::class.java))
                                             !allowed -> settings()
-                                            else -> Preview.schedule(this@MainActivity)
+                                            else -> start(false)
                                         }
                                     }, modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp)) {
                                         Text(when {
-                                            Preview.busy -> "Cancel preview"
+                                            running -> "Stop reminders"
                                             !allowed -> "Grant permission"
-                                            else -> "Preview in 10 seconds"
+                                            else -> "Enable reminders"
                                         })
+                                    }
+                                    if (allowed && !running) {
+                                        OutlinedButton(onClick = {
+                                            if (Preview.busy) Preview.finish("") else Preview.schedule(this@MainActivity)
+                                        }, modifier = Modifier.fillMaxWidth()) {
+                                            Text(if (Preview.busy) "Cancel preview" else "Preview in 10 seconds")
+                                        }
+                                        if (BuildConfig.DEBUG) TextButton(onClick = { start(true) }) {
+                                            Text("Test every 10 seconds")
+                                        }
                                     }
                                 }
                             }
-                            Text("Every 20 minutes, look 6 metres away for 20 seconds. This build only previews the reminder.", style = MaterialTheme.typography.bodyMedium)
+                            Text("Lock your phone for 20 seconds to restart the interval. Shorter locks pause it.", style = MaterialTheme.typography.bodyMedium)
+                            if (allowed) {
+                                Text(if (notifications) "A quiet notification lets you stop reminders at any time."
+                                    else "Notifications are off. Reminders still work. Stop them here or allow notifications for a Stop button.",
+                                    style = MaterialTheme.typography.bodySmall)
+                                if (!notifications) TextButton(onClick = {
+                                    if (android.os.Build.VERSION.SDK_INT >= 33)
+                                        requestNotifications.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                                    else startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                        .putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+                                }) { Text("Allow notifications") }
+                            }
                             Text("Works offline. No screen reading or touch tracking.", style = MaterialTheme.typography.bodySmall)
                             if (allowed) TextButton(onClick = ::settings) { Text("Manage display access") }
                         }

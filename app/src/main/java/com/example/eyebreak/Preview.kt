@@ -26,7 +26,7 @@ object Preview : BroadcastReceiver() {
 
     override fun onReceive(c: Context, intent: Intent) = finish("Preview cancelled on lock.")
 
-    fun schedule(activity: Context) {
+    fun schedule(activity: Context, seconds: Int = 10) {
         if (busy) return
         val c = activity.applicationContext
         if (!Settings.canDrawOverlays(c)) {
@@ -36,7 +36,7 @@ object Preview : BroadcastReceiver() {
         ContextCompat.registerReceiver(c, this, IntentFilter(Intent.ACTION_SCREEN_OFF),
             ContextCompat.RECEIVER_NOT_EXPORTED)
         context = c
-        countdown(10)
+        countdown(seconds)
     }
 
     private fun countdown(seconds: Int) {
@@ -99,7 +99,7 @@ object Preview : BroadcastReceiver() {
     }
 
     fun finish(result: String) {
-        val c = context ?: return
+        val c = context ?: run { message = result; return }
         handler.removeCallbacksAndMessages(null)
         pill?.let {
             it.animate().cancel()

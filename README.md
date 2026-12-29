@@ -1,12 +1,14 @@
-# 20•20•20 — Android overlay prototype
+# 20•20•20 · Android 0.2
 
-Open this directory in Android Studio or use JDK 21 and Android SDK 36.1 with Build Tools 36.1.0. Run `./gradlew assembleDebug lintDebug` and `./gradlew installDebug` with one authorized phone connected.
+Use Android Studio or JDK 21 and Android SDK 36.1 with Build Tools 36.1.0. Run `./gradlew assembleDebug testDebugUnitTest lintDebug`. With one authorized phone connected, use `./gradlew installDebug`.
 
-## OnePlus acceptance test (pending)
+The original one-shot overlay worked on the OnePlus. This build adds a user-started foreground service, a single monotonic deadline and an optional notification Stop control. No usage history is saved. After a process kill or reboot, open the app and enable reminders again. The specialUse service has not been submitted for Play review.
 
-1. Open 20•20•20, choose Grant permission and return without granting. Confirm the explanation remains and no overlay appears.
-2. Grant display access for 20•20•20. Return, tap Preview in 10 seconds and switch to a scrollable app.
-3. Check that a single pill appears below the status bar. Start a scroll on the pill and tap a harmless control underneath. Verify both work and the pill disappears after four seconds. Repeat in landscape.
-4. Repeat and turn the screen off during countdown and during display. Unlock and confirm no stale overlay. Revoke access through Manage display access and check the permission screen returns.
+## OnePlus service checks (pending)
 
-This one-shot preview runs in the app process. Android may suspend or terminate it in the background. Some apps suppress overlays or obscured touches. No service or recurring timer is included until physical validation.
+1. Update over the previous APK. Allow display access if needed. Allow notifications to see the quiet Stop control.
+2. Choose **Test every 10 seconds** (debug only), then switch apps. Watch for two four-second pills ten seconds apart. Scroll through a pill.
+3. Stop from the notification and wait 15 seconds. Verify no more pills and check that the app shows reminders off.
+4. Restart the test. Lock after roughly six seconds and unlock five seconds later. Expect a pill about four seconds after unlocking. Repeat with a lock longer than 20 seconds and expect a full ten seconds after unlocking.
+5. Turn the screen off while a pill is visible. Confirm it disappears. Stop inside the app. Revoke overlay access and verify the permission explanation returns.
+6. Choose **Enable reminders** for normal 20-minute intervals. Check while reading or watching a video and after swiping the activity from Recents. Some apps block overlays or obscured touches.
