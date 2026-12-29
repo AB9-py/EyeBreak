@@ -1,8 +1,10 @@
 # EyeBreak · 20•20•20
 
-**[Download EyeBreak v0.5 for Android](https://github.com/AB9-py/EyeBreak/releases/download/v0.5/EyeBreak-0.5.apk)** · Android 8+ · 9.5 MB · [Release details](https://github.com/AB9-py/EyeBreak/releases/tag/v0.5)
+**[Download EyeBreak v1.0.0 for Android](https://github.com/AB9-py/EyeBreak/releases/download/v1.0.0/EyeBreak-1.0.0.apk)** · Android 8+ · [Release details](https://github.com/AB9-py/EyeBreak/releases/tag/v1.0.0)
 
 Every 20 minutes of unlocked screen time, EyeBreak shows a playful reminder to look six metres away for 20 seconds. It disappears after four seconds so you can keep scrolling.
+
+**Upgrading from v0.5 or earlier?** Uninstall the old debug build before installing v1.0.0. This clears local insights and settings. Save any totals you want to keep first. Fresh installs can skip this step.
 
 ## Get started
 

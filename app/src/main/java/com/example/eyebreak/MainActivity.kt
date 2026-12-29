@@ -27,12 +27,12 @@ class MainActivity : ComponentActivity() {
         androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
     ) { notifications = it }
 
-    private fun start(quick: Boolean) {
+    private fun start() {
         allowed = Settings.canDrawOverlays(this)
         if (!allowed) return
         Preview.finish("")
         try {
-            startForegroundService(Intent(this, ReminderService::class.java).putExtra("quick", quick))
+            startForegroundService(Intent(this, ReminderService::class.java))
         } catch (e: RuntimeException) {
             ReminderService.error = "Android blocked startup. Try again with this screen open."
         }
@@ -83,13 +83,11 @@ class MainActivity : ComponentActivity() {
                                     val running = ReminderService.running
                                     Text(when {
                                         !allowed -> "Permission needed"
-                                        running && ReminderService.quick -> "10-second test active"
                                         running -> "Reminders active"
                                         else -> "Reminders off"
                                     }, style = MaterialTheme.typography.titleLarge)
                                     Text(when {
                                         !allowed -> "Allow display over other apps so reminders can appear while you use your phone. Select 20•20•20 in Settings, allow access, then return here."
-                                        running && ReminderService.quick -> "A reminder appears every 10 seconds until you stop this test."
                                         else -> "Every 20 minutes of unlocked screen time, look 6 metres away for 20 seconds."
                                     })
                                     if (running) {
@@ -117,7 +115,7 @@ class MainActivity : ComponentActivity() {
                                         when {
                                             running -> stopService(Intent(this@MainActivity, ReminderService::class.java))
                                             !allowed -> settings()
-                                            else -> start(false)
+                                            else -> start()
                                         }
                                     }, modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp)) {
                                         Text(when {
@@ -131,9 +129,6 @@ class MainActivity : ComponentActivity() {
                                             if (Preview.busy) Preview.finish("") else Preview.schedule(this@MainActivity)
                                         }, modifier = Modifier.fillMaxWidth()) {
                                             Text(if (Preview.busy) "Cancel preview" else "Preview in 10 seconds")
-                                        }
-                                        if (BuildConfig.DEBUG) TextButton(onClick = { start(true) }) {
-                                            Text("Test every 10 seconds")
                                         }
                                     }
                                 }

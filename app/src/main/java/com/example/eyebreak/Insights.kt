@@ -41,7 +41,6 @@ object Insights {
 
     fun record(c: Context, active: Boolean, reset: Boolean = false,
                request: Boolean = false, stop: Boolean = false) {
-        if (ReminderService.quick) return
         load(c)
         val h = history ?: return
         h.update(SystemClock.elapsedRealtime(), Instant.now(), ZoneId.systemDefault(), active, reset, request, stop)
@@ -59,14 +58,13 @@ object Insights {
             Column(Modifier.widthIn(max = 440.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 TextButton(onClick = back) { Text("‹  Back") }
                 Text("Insights", style = MaterialTheme.typography.headlineLarge)
-                Text("See your unlocked time while regular reminders run. Previews and test mode are excluded.")
+                Text("See your unlocked time while reminders run. Previews are excluded.")
                 if (h == null) {
                     Text("Daily totals stay on this phone for up to 14 days. Turning insights off clears them. No app names or Digital Wellbeing access.")
                     Button(onClick = {
                         since = LocalDate.now().toEpochDay()
                         history = History()
                         record(c, ReminderService.running && ReminderService.due != null)
-                        if (ReminderService.quick) save(c, history!!)
                     }) { Text("Turn on insights") }
                 } else {
                     val now by produceState(Instant.now(), h) {

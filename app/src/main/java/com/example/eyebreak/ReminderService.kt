@@ -12,8 +12,6 @@ class ReminderService : Service() {
     companion object {
         var running by mutableStateOf(false)
             private set
-        var quick by mutableStateOf(false)
-            private set
         var due by mutableStateOf<Long?>(null)
             private set
         var status by mutableStateOf("")
@@ -41,8 +39,7 @@ class ReminderService : Service() {
             return START_NOT_STICKY
         }
         if (running) return restartMode()
-        quick = BuildConfig.DEBUG && intent?.getBooleanExtra("quick", false) == true
-        timer = SessionTimer(SystemClock::elapsedRealtime, if (quick) 10_000 else 1_200_000)
+        timer = SessionTimer(SystemClock::elapsedRealtime)
         try {
             val notification = notification()
             if (Build.VERSION.SDK_INT >= 34)
@@ -65,7 +62,7 @@ class ReminderService : Service() {
         return restartMode()
     }
 
-    private fun restartMode() = if (running && !quick) START_STICKY else START_NOT_STICKY
+    private fun restartMode() = if (running) START_STICKY else START_NOT_STICKY
 
     private fun reconcile(off: Boolean = false) {
         handler.removeCallbacks(deadline)
@@ -113,7 +110,7 @@ class ReminderService : Service() {
             PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, channel.id)
             .setSmallIcon(R.drawable.eye)
-            .setContentTitle(if (quick) "Eye break test active" else "Eye break reminders active")
+            .setContentTitle("Eye break reminders active")
             .setContentText(if (delay == null) "Waiting for unlock" else "Time until next eye break")
             .apply {
                 if (delay != null) {
@@ -134,7 +131,6 @@ class ReminderService : Service() {
         Preview.finish("")
         due = null
         running = false
-        quick = false
         stopForeground(STOP_FOREGROUND_REMOVE)
         super.onDestroy()
     }
