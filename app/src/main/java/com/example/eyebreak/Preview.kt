@@ -17,6 +17,7 @@ import kotlin.math.roundToInt
 
 // Application context keeps the one-shot preview alive across rotation and Home.
 object Preview : BroadcastReceiver() {
+    private val messages = ReminderCopy()
     private val handler = Handler(Looper.getMainLooper())
     private var context by mutableStateOf<Context?>(null)
     private var pill: TextView? = null
@@ -54,14 +55,22 @@ object Preview : BroadcastReceiver() {
             return finish("Unlock your phone and try again.")
         fun dp(n: Int) = (n * c.resources.displayMetrics.density).roundToInt()
         val view = TextView(c).apply {
-            text = "Look 6 m away for 20 s"
+            text = android.text.SpannableStringBuilder().apply {
+                append(messages.next())
+                append("\n")
+                val start = length
+                append("Look 6 m away for 20 s")
+                setSpan(android.text.style.RelativeSizeSpan(0.88f), start, length,
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+            textAlignment = View.TEXT_ALIGNMENT_CENTER
             textSize = 15f
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
             minHeight = dp(48)
             minWidth = dp(220)
             maxWidth = dp(300)
-            setPadding(dp(20), dp(10), dp(20), dp(10))
+            setPadding(dp(16), dp(7), dp(16), dp(7))
             background = GradientDrawable().apply {
                 cornerRadius = dp(80).toFloat()
                 setColor(Color.rgb(32,33,36))

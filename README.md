@@ -1,4 +1,4 @@
-# 20•20•20 · Android 0.3
+# 20•20•20 · Android 0.4
 
 Use Android Studio or JDK 21 and Android SDK 36.1 with Build Tools 36.1.0. Run `./gradlew assembleDebug testDebugUnitTest lintDebug`. With one authorized phone connected, use `./gradlew installDebug`.
 
