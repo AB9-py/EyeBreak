@@ -1,10 +1,20 @@
-# 20•20•20 · Android 0.5
+# EyeBreak · 20•20•20
+
+EyeBreak is an offline Android app built with Kotlin and Jetpack Compose. Every 20 minutes of unlocked screen time, a small pill appears for four seconds with a playful prompt to look six metres away for 20 seconds.
+
+## Getting started
+
+On Android 8 or newer, grant **Display over other apps** and tap **Enable reminders**. Short locks pause the timer. A lock of at least 20 seconds starts a fresh interval on unlock. Stop reminders from the app or the quiet service notification.
+
+Insights are off by default. The app never reads screen contents or tracks which apps you open.
+
+## Build and test · v0.5
 
 Use Android Studio or JDK 21 and Android SDK 36.1 with Build Tools 36.1.0. Run `./gradlew assembleDebug testDebugUnitTest lintDebug`. With one authorized phone connected, use `./gradlew installDebug`.
 
-The original one-shot overlay worked on the OnePlus. This build adds a user-started foreground service, a single monotonic deadline and an optional notification Stop control. No usage history is saved. Normal mode requests a fresh interval if Android restarts the service after process loss. After a reboot or force stop, enable reminders again. Check the app countdown and last overlay request time to diagnose missed reminders. The specialUse service has not been submitted for Play review.
+Normal mode requests a fresh interval if Android restarts the service after process loss. After a reboot or force stop, enable reminders again. Check the app countdown and last overlay request time to diagnose missed reminders. The specialUse service has not been submitted for Play review.
 
-## OnePlus service checks (pending)
+## Manual device checks
 
 1. Update over the previous APK. Allow display access if needed. Allow notifications to see the quiet Stop control.
 2. Choose **Test every 10 seconds** (debug only), then switch apps. Watch for two four-second pills ten seconds apart. Scroll through a pill.
